@@ -38,7 +38,7 @@
 
 Deployment and management to setup OpenBao as an OIDC Provider.
 
-DO NOT DEPLOY AUTHENTICATION USING EXTERNAL OIDC PROVIDER !
+**This module do not deploy authentication using external oidc provider !**
 
 ---
 
@@ -57,6 +57,65 @@ identity.
 See [OpenBao Documentation - Policy](https://openbao.org/docs/concepts/policies/)
 for more information.
 
+### Deploy in another namespaces
+
+If the resources need to be deployed in another namespace than the one defined
+with the provider configuration, you can use variable `namespace_path`.
+
+```hcl
+module "oidc_provider"
+  source = "git::https://framagit.org/rdeville-public/opentofu/openbao-oidc-provider.git"
+
+  # Required variable
+  name = "my-provider"
+
+  # Optional variables
+  namespace_path = "namespace-name"
+}
+```
+
+### Deploy keys
+
+Since keys is the first resources needed for an OIDC provider to sign ID tokens,
+you can create specific key for an OIDC provider.
+
+If no keys are created, default key will be used.
+
+```hcl
+module "oidc_provider"
+  source = "git::https://framagit.org/rdeville-public/opentofu/openbao-oidc-provider.git"
+
+  # Required variable
+  name = "my-provider"
+
+  # Optional variables
+  keys = {
+    # Deployed key name will be prefixed by the provider name
+    key-name = {}
+  }
+```
+
+### Using all optional keys configurations.
+
+```hcl
+module "oidc_provider"
+  source = "git::https://framagit.org/rdeville-public/opentofu/openbao-oidc-provider.git"
+
+  # Required variable
+  name = "my-provider"
+
+  # Optional variables
+  keys = {
+    # Deployed key name will be prefixed by the provider name
+    key-name = {
+      # Default values
+      algorithm = "RS256"
+      rotation_period = 24 * 3600
+      verification_ttl = 24 * 3600
+    }
+  }
+```
+
 <!-- BEGIN TF-DOCS -->
 ## ⚙️ Module Content
 
@@ -64,8 +123,121 @@ for more information.
 
 ### Table of Content
 
+* [Requirements](#requirements)
+* [Modules](#modules)
+* [Inputs](#inputs)
+  * [Required Inputs](#required-inputs)
+  * [Optional Inputs](#optional-inputs)
+
+### Requirements
+
+* [opentofu](https://opentofu.org/docs/):
+  `>= 1.8, < 2.0`
+* [vault](https://search.opentofu.org/provider//):
+  `~>5.3`
+
+### Modules
+
+* [oidc_keys](./modules/key)
+  > Module to deploy OIDC keys
+
+<!-- markdownlint-capture -->
+### Inputs
+
+<!-- markdownlint-disable -->
+#### Required Inputs
+
+* [name](#name)
+
+##### `name`
+
+String to set the name of the OIDC Application.
+Will be used for all OIDC Provider associated resources (key, role, etc).
+
+<div style="display:inline-block;width:100%;">
+<div style="float:left;border-color:#FFFFFF;width:75%;">
+<details><summary>Type</summary>
+
+```hcl
+string
+```
+
+</details>
+</div>
+</div>
+
+#### Optional Inputs
+
+* [namespace_path](#namespace_path)
+* [keys](#keys)
 
 
+##### `namespace_path`
+
+Namespace where to deploy the identity if not the namespace set in the
+provider.
+
+<details style="width: 100%;display: inline-block">
+  <summary>Type & Default</summary>
+  <div style="height: 1em"></div>
+  <div style="width:64%; float:left;">
+  <p style="border-bottom: 1px solid #333333;">Type</p>
+
+  ```hcl
+  string
+  ```
+
+  </div>
+  <div style="width:34%;float:right;">
+  <p style="border-bottom: 1px solid #333333;">Default</p>
+
+  ```hcl
+  null
+  ```
+
+  </div>
+</details>
+
+##### `keys`
+
+Map of object to creates an Identity OIDC Named Key for OpenBao Identity
+secrets engine which is used by a role to sign identity tokens and assign
+client to use created keys.
+Object support following attributes:
+* `algorithm`: String, optional, signing algorithm to use. Signing algorithm
+  to use. Allowed values are: RS256 (default), RS384, RS512, ES256, ES384,
+  ES512, EdDSA.
+* `rotation_period`: Number, optional, how often to generate a new signing key
+  in number of seconds
+* `verification_ttl`: Number, optional, controls how long the public portion
+  of a signing key will be available for verification after being rotated in
+  seconds.
+
+<details style="width: 100%;display: inline-block">
+  <summary>Type & Default</summary>
+  <div style="height: 1em"></div>
+  <div style="width:64%; float:left;">
+  <p style="border-bottom: 1px solid #333333;">Type</p>
+
+  ```hcl
+  map(object({
+    algorithm        = optional(string, "RS256")
+    rotation_period  = optional(number, 24 * 3600)
+    verification_ttl = optional(number, 24 * 3600)
+  }))
+  ```
+
+  </div>
+  <div style="width:34%;float:right;">
+  <p style="border-bottom: 1px solid #333333;">Default</p>
+
+  ```hcl
+  {}
+  ```
+
+  </div>
+</details>
+<!-- markdownlint-restore -->
 
 </details>
 
