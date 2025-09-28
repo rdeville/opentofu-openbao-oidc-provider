@@ -31,7 +31,7 @@ locals {
     local.normalized_clients_keys
   ]...)
 
-  # Make roles use normalized key names
+  # Make roles use normalized key names and normalize role name.
   roles = { for rolekey, roleval in var.roles :
     "${var.name}-${rolekey}" => merge([
       roleval,
@@ -41,7 +41,7 @@ locals {
     ]...)
   }
 
-  # Make clients use normalized key names
+  # Make clients use normalized key names and normalize client name.
   clients = { for clientkey, clientval in var.clients :
     "${var.name}-${clientkey}" => merge([
       clientval,
@@ -49,5 +49,10 @@ locals {
         key = "${var.name}-${clientval.key}"
       }
     ]...)
+  }
+
+  # Make normalize scope name.
+  scopes = { for scopekey, scopeval in var.scopes :
+    "${var.name}-${scopekey}" => scopeval
   }
 }

@@ -35,3 +35,14 @@ module "oidc_clients" {
   member_group_ids = each.value.member_group_ids
   key              = module.oidc_keys[each.value.key].name
 }
+
+# Module to deploy OIDC Scopes
+module "oidc_scopes" {
+  source         = "./modules/scope"
+  for_each       = local.scopes
+  namespace_path = var.namespace_path
+
+  name        = each.key
+  description = try(each.value.description, null)
+  template    = try(each.value.template, null)
+}
