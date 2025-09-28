@@ -26,9 +26,9 @@ locals {
 
   # Merge all declared normalized key name with
   keys = merge([
-    local.normalized_keys,
     local.normalized_roles_keys,
-    local.normalized_clients_keys
+    local.normalized_clients_keys,
+    local.normalized_keys,
   ]...)
 
   # Make roles use normalized key names and normalize role name.

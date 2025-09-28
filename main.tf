@@ -46,3 +46,19 @@ module "oidc_scopes" {
   description = try(each.value.description, null)
   template    = try(each.value.template, null)
 }
+
+# Module that setup a single OIDC provider from previously deployed resources
+module "oidc_provider" {
+  source         = "./modules/provider"
+  namespace_path = var.namespace_path
+
+  name          = var.name
+  issuer        = var.issuer
+  https_enabled = var.https_enabled
+  allowed_client_ids = [for client in module.oidc_clients :
+    client.client_id
+  ]
+  scopes_supported = [
+    for scope in module.oidc_scopes : scope.name
+  ]
+}
