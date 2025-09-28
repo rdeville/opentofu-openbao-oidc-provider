@@ -63,7 +63,7 @@ If the resources need to be deployed in another namespace than the one defined
 with the provider configuration, you can use variable `namespace_path`.
 
 ```hcl
-module "oidc_provider"
+module "oidc_provider" {
   source = "git::https://framagit.org/rdeville-public/opentofu/openbao-oidc-provider.git"
 
   # Required variable
@@ -74,7 +74,9 @@ module "oidc_provider"
 }
 ```
 
-### Deploy keys
+### OIDC Keys
+
+#### Deploy keys
 
 Since keys is the first resources needed for an OIDC provider to sign ID tokens,
 you can create specific key for an OIDC provider.
@@ -82,7 +84,7 @@ you can create specific key for an OIDC provider.
 If no keys are created, default key will be used.
 
 ```hcl
-module "oidc_provider"
+module "oidc_provider" {
   source = "git::https://framagit.org/rdeville-public/opentofu/openbao-oidc-provider.git"
 
   # Required variable
@@ -93,12 +95,13 @@ module "oidc_provider"
     # Deployed key name will be prefixed by the provider name
     key-name = {}
   }
+}
 ```
 
-### Using all optional keys configurations.
+#### Using all optional keys configurations.
 
 ```hcl
-module "oidc_provider"
+module "oidc_provider" {
   source = "git::https://framagit.org/rdeville-public/opentofu/openbao-oidc-provider.git"
 
   # Required variable
@@ -114,6 +117,102 @@ module "oidc_provider"
       verification_ttl = 24 * 3600
     }
   }
+}
+```
+
+### OIDC Roles
+
+#### Deploy Roles
+
+In below example, no key is explicitly configured. Nevertheless, if no key is
+explicitly defined but referenced in role, the key associated with the role will
+automatically be created with module key using default values.
+
+```hcl
+module "oidc_provider" {
+  source = "git::https://framagit.org/rdeville-public/opentofu/openbao-oidc-provider.git"
+
+  # Required variable
+  name = "my-provider"
+
+  # Optional variables
+  roles = {
+    # Deployed role name will be prefixed by the provider name
+    role-name = {
+      key = "key-name" # Key will automatically be created
+    }
+  }
+}
+```
+
+#### Deploy Roles using all variables
+
+In below example, no key is explicitly configured. Nevertheless, if no key is
+explicitly defined but referenced in role, the key associated with the role will
+automatically be created with module key using default values.
+
+```hcl
+module "oidc_provider" {
+  source = "git::https://framagit.org/rdeville-public/opentofu/openbao-oidc-provider.git"
+
+  # Required variable
+  name = "my-provider"
+
+  # Optional variables
+  roles = {
+    # Deployed role name will be prefixed by the provider name
+    role-name = {
+      key = "key-name" # Key will automatically be created
+      template = jsonencode({
+        groups = "{{identity.entity.groups.names}}"
+        nbf    = "{{time.now}}"
+      })
+      ttl = 24 * 3600
+    }
+  }
+}
+```
+
+#### Deploy Roles and Keys using all variables
+
+In below example, no key is explicitly configured. Nevertheless, if no key is
+explicitly defined but referenced in role, the key associated with the role will
+automatically be created with module key using default values.
+
+```hcl
+local {
+  # Ease usage of the key name for resources
+  key = "key-name"
+}
+
+module "oidc_provider" {
+  source = "git::https://framagit.org/rdeville-public/opentofu/openbao-oidc-provider.git"
+
+  # Required variable
+  name = "my-provider"
+
+  # Optional variables
+  keys = {
+    # Deployed key name will be prefixed by the provider name
+    "${local.key}" = {
+      # Default values
+      algorithm = "RS256"
+      rotation_period = 24 * 3600
+      verification_ttl = 24 * 3600
+    }
+  }
+  roles = {
+    # Deployed role name will be prefixed by the provider name
+    role-name = {
+      key = local.key # Will use the key declared above
+      template = jsonencode({
+        groups = "{{identity.entity.groups.names}}"
+        nbf    = "{{time.now}}"
+      })
+      ttl = 24 * 3600
+    }
+  }
+}
 ```
 
 <!-- BEGIN TF-DOCS -->
@@ -140,6 +239,8 @@ module "oidc_provider"
 
 * [oidc_keys](./modules/key)
   > Module to deploy OIDC keys
+* [oidc_roles](./modules/role)
+  > Module to deploy OIDC Roles
 
 <!-- markdownlint-capture -->
 ### Inputs
@@ -170,6 +271,7 @@ string
 
 * [namespace_path](#namespace_path)
 * [keys](#keys)
+* [roles](#roles)
 
 
 ##### `namespace_path`
@@ -224,6 +326,45 @@ Object support following attributes:
     algorithm        = optional(string, "RS256")
     rotation_period  = optional(number, 24 * 3600)
     verification_ttl = optional(number, 24 * 3600)
+  }))
+  ```
+
+  </div>
+  <div style="width:34%;float:right;">
+  <p style="border-bottom: 1px solid #333333;">Default</p>
+
+  ```hcl
+  {}
+  ```
+
+  </div>
+</details>
+
+##### `roles`
+
+Map of Object to creates an Identity OIDC Role for OpenBao Identity secrets
+engine to issue identity tokens.
+Object support following attributes:
+* `key`: A configured named key, the key must already exist before tokens can
+  be issued.
+* `template`: string, optional, the template string to use for generating
+  tokens. This may be in string-ified JSON or base64 format.
+  See the [documentation](https://openbao.org/docs/secrets/identity/) for the
+template format.
+* `ttl`: Number, optional, TTL of the tokens generated against the role in
+  number of seconds.
+
+<details style="width: 100%;display: inline-block">
+  <summary>Type & Default</summary>
+  <div style="height: 1em"></div>
+  <div style="width:64%; float:left;">
+  <p style="border-bottom: 1px solid #333333;">Type</p>
+
+  ```hcl
+  map(object({
+    key      = string
+    template = optional(string, null)
+    ttl      = optional(number, 24 * 3600)
   }))
   ```
 
