@@ -320,6 +320,55 @@ module "oidc_provider" {
 }
 ```
 
+### OIDC Scopes
+
+#### Deploy minimal scopes
+
+```hcl
+module "oidc_provider" {
+  source = "git::https://framagit.org/rdeville-public/opentofu/openbao-oidc-provider.git"
+
+  # Required variable
+  name = "my-provider"
+
+  # Optional variables
+  scopes = {
+    # Deployed scope name will be prefixed by the provider name
+    scope-name = {
+      description = "This is the description for the scope"
+    }
+  }
+}
+```
+
+#### Deploy Scopes using all variables
+
+```hcl
+module "oidc_provider" {
+  source = "git::https://framagit.org/rdeville-public/opentofu/openbao-oidc-provider.git"
+
+  # Required variable
+  name = "my-provider"
+
+  # Optional variables
+  scopes = {
+    # Deployed scope name will be prefixed by the provider name
+    scope-name = {
+      description = "This is the description for the scope"
+      template    = <<-EOM
+      {
+        "userinfo": {
+          "username": {{identity.entity.name}},
+          "groups": {{identity.entity.groups.names}}
+        },
+        "nbf": {{time.now}}
+      }
+      EOM
+    }
+  }
+}
+```
+
 <!-- BEGIN TF-DOCS -->
 ## ⚙️ Module Content
 
@@ -348,6 +397,8 @@ module "oidc_provider" {
   > Module to deploy OIDC Roles
 * [oidc_clients](./modules/client)
   > Module do deploy OIDC Clients
+* [oidc_scopes](./modules/scope)
+  > Module to deploy OIDC Scopes
 
 <!-- markdownlint-capture -->
 ### Inputs
@@ -380,6 +431,7 @@ string
 * [keys](#keys)
 * [roles](#roles)
 * [clients](#clients)
+* [scopes](#scopes)
 
 
 ##### `namespace_path`
@@ -412,7 +464,8 @@ provider.
 
 Map of object to creates an Identity OIDC Named Key for OpenBao Identity
 secrets engine which is used by a role to sign identity tokens and assign
-client to use created keys.
+client to use created keys. The name of the keys will be prefixed with the
+provider name.
 Object support following attributes:
 * `algorithm`: String, optional, signing algorithm to use. Signing algorithm
   to use. Allowed values are: RS256 (default), RS384, RS512, ES256, ES384,
@@ -451,7 +504,8 @@ Object support following attributes:
 ##### `roles`
 
 Map of Object to creates an Identity OIDC Role for OpenBao Identity secrets
-engine to issue identity tokens.
+engine to issue identity tokens. The name of the roles will be prefixed by the
+provider name.
 Object support following attributes:
 * `key`: A configured named key, the key must already exist before tokens can
   be issued.
@@ -490,7 +544,7 @@ template format.
 ##### `clients`
 
 Map of object to manages OIDC Clients in a OpenBao server. The key is the name
-of the client to assign to the scope, prefix with the OIDC provider name.
+of the client, prefixed with the OIDC provider name.
 Object support following attributes:
 * `redirect_uris`: Set of string, optional, redirection URI values used by the
   client. One of these values must exactly match the redirect_uri parameter
@@ -518,8 +572,41 @@ Object support following attributes:
     access_token_ttl = optional(number, 2 * 3600)
     client_type      = optional(string, "confidential")
     member_group_ids = optional(set(string), [])
-    scopes           = optional(set(string), [])
     key              = string
+  }))
+  ```
+
+  </div>
+  <div style="width:34%;float:right;">
+  <p style="border-bottom: 1px solid #333333;">Default</p>
+
+  ```hcl
+  {}
+  ```
+
+  </div>
+</details>
+
+##### `scopes`
+
+Map of object to manages OIDC Scopes in a OpenBao server. The key is the name
+of the scope to assign to the scope. The name of the scopes will be prefixed
+with the OIDC provider name.
+Object support following attributes:
+* `description`: String, a description of the scope.
+* `template`: String, optional, The template string for the scope. This may be
+  provided as escaped JSON or base64 encoded JSON.
+
+<details style="width: 100%;display: inline-block">
+  <summary>Type & Default</summary>
+  <div style="height: 1em"></div>
+  <div style="width:64%; float:left;">
+  <p style="border-bottom: 1px solid #333333;">Type</p>
+
+  ```hcl
+  map(object({
+    description = string
+    template    = optional(string, "{}")
   }))
   ```
 
