@@ -18,6 +18,20 @@ variable "name" {
   EOM
 }
 
+variable "issuer" {
+  type        = string
+  description = "The host for the issuer. Can be either host or host:port."
+
+  default = null
+}
+
+variable "https_enabled" {
+  type        = bool
+  description = "String, set to true if the issuer endpoint uses HTTPS."
+
+  default = null
+}
+
 variable "keys" {
   type = map(object({
     algorithm        = optional(string, "RS256")
