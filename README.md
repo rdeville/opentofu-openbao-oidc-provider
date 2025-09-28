@@ -369,6 +369,137 @@ module "oidc_provider" {
 }
 ```
 
+### OIDC Provider
+
+#### Deploy minimal provider
+
+⚠️ Below example is quiet useless as wit will deploy a provider without any
+keys, nor client or scope attached to it.
+
+```hcl
+module "oidc_provider" {
+  source = "git::https://framagit.org/rdeville-public/opentofu/openbao-oidc-provider.git"
+
+  # Required variable
+  name = "my-provider"
+}
+```
+
+#### Deploy provider using all minimal resources
+
+⚠️ Below example is quiet useless as wit will deploy a provider with key, client
+and scope, but clients and scopes have no ID Tokens data configuration.
+
+```hcl
+local {
+  key = "key-name"
+}
+
+module "oidc_provider" {
+  source = "git::https://framagit.org/rdeville-public/opentofu/openbao-oidc-provider.git"
+
+  # Required variable
+  name = "my-provider"
+
+  # Optional variables
+  keys = {
+    # Deployed key name will be prefixed by the provider name
+    "${key-name}" = {}
+  }
+   # Optional variables
+  roles = {
+    # Deployed role name will be prefixed by the provider name
+    role-name = {
+      key = local.key
+    }
+  }
+  clients = {
+    # Deployed client name will be prefixed by the provider name
+    client-name = {
+      key = local.key # Key will automatically be created
+    }
+  }
+  scopes = {
+    # Deployed scope name will be prefixed by the provider name
+    scope-name = {
+      description = "This is the description for the scope"
+    }
+  }
+}
+```
+
+#### Full deploy provider using all resources
+
+```hcl
+local {
+  key = "key-name"
+}
+
+ resource "vault_identity_group" "this" {
+  name = "group-name"
+}
+
+module "oidc_provider" {
+  source = "git::https://framagit.org/rdeville-public/opentofu/openbao-oidc-provider.git"
+
+  # Required variable
+  name = "my-provider"
+
+  # Optional variables
+  keys = {
+    # Deployed key name will be prefixed by the provider name
+    "${key-name}" = {
+      algorithm        = "RS256"
+      rotation_period  = 24 * 3600
+      verification_ttl = 24 * 3600
+    }
+  }
+   # Optional variables
+  roles = {
+    # Deployed role name will be prefixed by the provider name
+    role-name = {
+      key = local.key
+      template = jsonencode({
+        groups = "{{identity.entity.groups.names}}"
+        nbf    = "{{time.now}}"
+      })
+      ttl = 24 * 3600
+    }
+  }
+  clients = {
+    # Deployed client name will be prefixed by the provider name
+    client-name = {
+      key = local.key # Will use the key declared above
+      redirect_uris = [
+        "https://domain.tld/callback",
+        "https://sub.domain.tld/callback",
+      ]
+      member_group_ids = [
+        vault_identity_group.this.id,
+      ]
+      id_token_ttl     = 24 * 3600
+      access_token_ttl = 24 * 3600
+      client_type      = "confidential"
+    }
+  }
+  scopes = {
+    # Deployed scope name will be prefixed by the provider name
+    scope-name = {
+      description = "This is the description for the scope"
+      template    = <<-EOM
+      {
+        "userinfo": {
+          "username": {{identity.entity.name}},
+          "groups": {{identity.entity.groups.names}}
+        },
+        "nbf": {{time.now}}
+      }
+      EOM
+    }
+  }
+}
+```
+
 <!-- BEGIN TF-DOCS -->
 ## ⚙️ Module Content
 
@@ -399,6 +530,8 @@ module "oidc_provider" {
   > Module do deploy OIDC Clients
 * [oidc_scopes](./modules/scope)
   > Module to deploy OIDC Scopes
+* [oidc_provider](./modules/provider)
+  > Module that setup a single OIDC provider from previously deployed resources
 
 <!-- markdownlint-capture -->
 ### Inputs
@@ -428,6 +561,8 @@ string
 #### Optional Inputs
 
 * [namespace_path](#namespace_path)
+* [issuer](#issuer)
+* [https_enabled](#https_enabled)
 * [keys](#keys)
 * [roles](#roles)
 * [clients](#clients)
@@ -447,6 +582,54 @@ provider.
 
   ```hcl
   string
+  ```
+
+  </div>
+  <div style="width:34%;float:right;">
+  <p style="border-bottom: 1px solid #333333;">Default</p>
+
+  ```hcl
+  null
+  ```
+
+  </div>
+</details>
+
+##### `issuer`
+
+The host for the issuer. Can be either host or host:port.
+<details style="width: 100%;display: inline-block">
+  <summary>Type & Default</summary>
+  <div style="height: 1em"></div>
+  <div style="width:64%; float:left;">
+  <p style="border-bottom: 1px solid #333333;">Type</p>
+
+  ```hcl
+  string
+  ```
+
+  </div>
+  <div style="width:34%;float:right;">
+  <p style="border-bottom: 1px solid #333333;">Default</p>
+
+  ```hcl
+  null
+  ```
+
+  </div>
+</details>
+
+##### `https_enabled`
+
+String, set to true if the issuer endpoint uses HTTPS.
+<details style="width: 100%;display: inline-block">
+  <summary>Type & Default</summary>
+  <div style="height: 1em"></div>
+  <div style="width:64%; float:left;">
+  <p style="border-bottom: 1px solid #333333;">Type</p>
+
+  ```hcl
+  bool
   ```
 
   </div>
