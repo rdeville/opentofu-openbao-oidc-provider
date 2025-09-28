@@ -64,3 +64,35 @@ variable "roles" {
 
   default = {}
 }
+
+variable "clients" {
+  type = map(object({
+    redirect_uris    = optional(set(string), [])
+    id_token_ttl     = optional(number, 3600)
+    access_token_ttl = optional(number, 2 * 3600)
+    client_type      = optional(string, "confidential")
+    member_group_ids = optional(set(string), [])
+    scopes           = optional(set(string), [])
+    key              = string
+  }))
+
+  description = <<-EOM
+  Map of object to manages OIDC Clients in a OpenBao server. The key is the name
+  of the client to assign to the scope, prefix with the OIDC provider name.
+  Object support following attributes:
+  * `redirect_uris`: Set of string, optional, redirection URI values used by the
+    client. One of these values must exactly match the redirect_uri parameter
+    value used in each authentication request.
+  * `id_token_ttl`: String, optional, the time-to-live for ID tokens obtained by
+    the client. The value should be less than the verification_ttl on the key.
+  * `access_token_ttl`: String, optional, the time-to-live for access tokens
+    obtained by the client.
+  * `client_type`: String, optional, the client type based on its ability to
+    maintain confidentiality of credentials. The following client types are
+    supported: confidential, public. Defaults to confidential.
+  * `allowed_group_ids`: A set of OpenBao group IDs assigned to this OIDC
+    Identity
+  EOM
+
+  default = {}
+}

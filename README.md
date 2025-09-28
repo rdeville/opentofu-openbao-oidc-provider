@@ -175,10 +175,6 @@ module "oidc_provider" {
 
 #### Deploy Roles and Keys using all variables
 
-In below example, no key is explicitly configured. Nevertheless, if no key is
-explicitly defined but referenced in role, the key associated with the role will
-automatically be created with module key using default values.
-
 ```hcl
 local {
   # Ease usage of the key name for resources
@@ -196,8 +192,8 @@ module "oidc_provider" {
     # Deployed key name will be prefixed by the provider name
     "${local.key}" = {
       # Default values
-      algorithm = "RS256"
-      rotation_period = 24 * 3600
+      algorithm        = "RS256"
+      rotation_period  = 24 * 3600
       verification_ttl = 24 * 3600
     }
   }
@@ -210,6 +206,115 @@ module "oidc_provider" {
         nbf    = "{{time.now}}"
       })
       ttl = 24 * 3600
+    }
+  }
+}
+```
+
+### OIDC Clients
+
+#### Deploy Clients
+
+In below example, no key is explicitly configured. Nevertheless, if no key is
+explicitly defined but referenced in client, the key associated with the client will
+automatically be created with module key using default values.
+
+```hcl
+module "oidc_provider" {
+  source = "git::https://framagit.org/rdeville-public/opentofu/openbao-oidc-provider.git"
+
+  # Required variable
+  name = "my-provider"
+
+  # Optional variables
+  clients = {
+    # Deployed client name will be prefixed by the provider name
+    client-name = {
+      key = "key-name" # Key will automatically be created
+    }
+  }
+}
+```
+
+#### Deploy Clients using all variables
+
+In below example, no key is explicitly configured. Nevertheless, if no key is
+explicitly defined but referenced in client, the key associated with the client will
+automatically be created with module key using default values.
+
+```hcl
+resource "vault_identity_group" "this" {
+  name = "group-name"
+}
+
+module "oidc_provider" {
+  source = "git::https://framagit.org/rdeville-public/opentofu/openbao-oidc-provider.git"
+
+  # Required variable
+  name = "my-provider"
+
+  # Optional variables
+  clients = {
+    # Deployed client name will be prefixed by the provider name
+    client-name = {
+      key = "key-name" # Key will automatically be created
+      redirect_uris = [
+        "https://domain.tld/callback",
+        "https://sub.domain.tld/callback",
+      ]
+      member_group_ids = [
+        vault_identity_group.this.id,
+      ]
+      id_token_ttl     = 24 * 3600
+      access_token_ttl = 24 * 3600
+      client_type      = "confidential"
+    }
+  }
+}
+```
+
+#### Deploy Clients and Keys using all variables
+
+```hcl
+local {
+  # Ease usage of the key name for resources
+  key = "key-name"
+}
+
+resource "vault_identity_group" "this" {
+  name = "group-name"
+}
+
+module "oidc_provider" {
+  source = "git::https://framagit.org/rdeville-public/opentofu/openbao-oidc-provider.git"
+
+  # Required variable
+  name = "my-provider"
+
+  # Optional variables
+  keys = {
+    # Deployed key name will be prefixed by the provider name
+    "${local.key}" = {
+      # Default values
+      algorithm        = "RS256"
+      rotation_period  = 24 * 3600
+      verification_ttl = 24 * 3600
+    }
+  }
+  clients = {
+    # Deployed client name will be prefixed by the provider name
+    client-name = {
+      key = local.key # Will use the key declared above
+      redirect_uris = [
+        "https://domain.tld/callback",
+        "https://sub.domain.tld/callback",
+      ]
+      member_group_ids = [
+        vault_identity_group.this.id,
+      ]
+      id_token_ttl     = 24 * 3600
+      access_token_ttl = 24 * 3600
+      client_type      = "confidential"
     }
   }
 }
@@ -241,6 +346,8 @@ module "oidc_provider" {
   > Module to deploy OIDC keys
 * [oidc_roles](./modules/role)
   > Module to deploy OIDC Roles
+* [oidc_clients](./modules/client)
+  > Module do deploy OIDC Clients
 
 <!-- markdownlint-capture -->
 ### Inputs
@@ -272,6 +379,7 @@ string
 * [namespace_path](#namespace_path)
 * [keys](#keys)
 * [roles](#roles)
+* [clients](#clients)
 
 
 ##### `namespace_path`
@@ -365,6 +473,53 @@ template format.
     key      = string
     template = optional(string, null)
     ttl      = optional(number, 24 * 3600)
+  }))
+  ```
+
+  </div>
+  <div style="width:34%;float:right;">
+  <p style="border-bottom: 1px solid #333333;">Default</p>
+
+  ```hcl
+  {}
+  ```
+
+  </div>
+</details>
+
+##### `clients`
+
+Map of object to manages OIDC Clients in a OpenBao server. The key is the name
+of the client to assign to the scope, prefix with the OIDC provider name.
+Object support following attributes:
+* `redirect_uris`: Set of string, optional, redirection URI values used by the
+  client. One of these values must exactly match the redirect_uri parameter
+  value used in each authentication request.
+* `id_token_ttl`: String, optional, the time-to-live for ID tokens obtained by
+  the client. The value should be less than the verification_ttl on the key.
+* `access_token_ttl`: String, optional, the time-to-live for access tokens
+  obtained by the client.
+* `client_type`: String, optional, the client type based on its ability to
+  maintain confidentiality of credentials. The following client types are
+  supported: confidential, public. Defaults to confidential.
+* `allowed_group_ids`: A set of OpenBao group IDs assigned to this OIDC
+  Identity
+
+<details style="width: 100%;display: inline-block">
+  <summary>Type & Default</summary>
+  <div style="height: 1em"></div>
+  <div style="width:64%; float:left;">
+  <p style="border-bottom: 1px solid #333333;">Type</p>
+
+  ```hcl
+  map(object({
+    redirect_uris    = optional(set(string), [])
+    id_token_ttl     = optional(number, 3600)
+    access_token_ttl = optional(number, 2 * 3600)
+    client_type      = optional(string, "confidential")
+    member_group_ids = optional(set(string), [])
+    scopes           = optional(set(string), [])
+    key              = string
   }))
   ```
 

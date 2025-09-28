@@ -25,6 +25,7 @@ variable "key" {
   issued.
   EOM
 }
+
 variable "template" {
   type        = string
   description = <<-EOM

@@ -3,7 +3,7 @@
 This module allow to deploy a single Role to be used when setting up OpenBao as
 an OIDC Provider.
 
-A Key must be previously deployed
+A Key must be previously deployed.
 
 ## 🚀 Usage
 
@@ -11,7 +11,7 @@ A Key must be previously deployed
 
 ```hcl
 resource "vault_identity_oidc_key" "this" {
-  name = var.name
+  name = "key-name"
 }
 
 module "oidc_role" {
@@ -35,7 +35,8 @@ local {
 
 resource "vault_identity_oidc_key" "this" {
   namespace = local.namespace
-  name      = var.name
+
+  name = "key-name"
 }
 
 module "oidc_role" {
@@ -52,7 +53,7 @@ module "oidc_role" {
 
 ```hcl
 resource "vault_identity_oidc_key" "this" {
-  name = var.name
+  name = "key-name"
 }
 
 module "oidc_role" {
