@@ -1,3 +1,4 @@
+# Manage OIDC key
 resource "vault_identity_oidc_key" "this" {
   namespace = var.namespace_path
 

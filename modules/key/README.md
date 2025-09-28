@@ -1,4 +1,4 @@
-# Deploy and Manage OIDC Providers
+# Deploy and Manage an OIDC Key
 
 This module allow to deploy a single Key to be used when setting up OpenBao as
 an OIDC Provider.
@@ -16,6 +16,21 @@ module "oidc_key" {
 }
 ```
 
+### Deploy a minimal key in another namespace
+
+You may want to deploy a key in another namespace the one set in the provider
+configuration.
+
+```hcl
+module "oidc_key" {
+  source = "git::https://framagit.org/rdeville-public/opentofu/openbao-oidc-provider.git//modules/key"
+  namespace_path = "path"
+
+  # Required variable
+  name = "key-name"
+}
+```
+
 ### Deploy a key using all variables
 
 ```hcl
@@ -26,8 +41,8 @@ module "oidc_key" {
   name = "key-name"
 
   # Optional variable, with default values
-  algorithm = "RS256"
-  rotation_period = 24 * 3600
+  algorithm        = "RS256"
+  rotation_period  = 24 * 3600
   verification_ttl = 24 * 3600
 }
 ```
@@ -56,7 +71,7 @@ module "oidc_key" {
 ### Resources
 
 * [resource.vault_identity_oidc_key.this](https://registry.terraform.io/providers/hashicorp/vault/latest/docs/resources/identity_oidc_key)
-  >
+  > Manage OIDC key
 
 <!-- markdownlint-capture -->
 ### Inputs

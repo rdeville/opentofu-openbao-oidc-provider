@@ -41,3 +41,26 @@ variable "keys" {
 
   default = {}
 }
+
+variable "roles" {
+  type = map(object({
+    key      = string
+    template = optional(string, null)
+    ttl      = optional(number, 24 * 3600)
+  }))
+  description = <<-EOM
+  Map of Object to creates an Identity OIDC Role for OpenBao Identity secrets
+  engine to issue identity tokens.
+  Object support following attributes:
+  * `key`: A configured named key, the key must already exist before tokens can
+    be issued.
+  * `template`: string, optional, the template string to use for generating
+    tokens. This may be in string-ified JSON or base64 format.
+    See the [documentation](https://openbao.org/docs/secrets/identity/) for the
+  template format.
+  * `ttl`: Number, optional, TTL of the tokens generated against the role in
+    number of seconds.
+  EOM
+
+  default = {}
+}
