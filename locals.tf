@@ -7,6 +7,16 @@ locals {
     }
   ]...)
 
+  # Generate list of keys if referenced in clients and normalize scopes names
+  # based on provider name
+  normalized_clients_keys = merge([for _, clientval in var.clients :
+    contains(keys(var.keys), clientval.key) ? {
+      "${var.name}-${clientval.key}" = var.keys[clientval.key]
+      } : {
+      "${var.name}-${clientval.key}" = {}
+    }
+  ]...)
+
   # Normalize explicitly declared key name
   normalized_keys = merge([
     for keyname, keyval in var.keys : {
@@ -18,6 +28,7 @@ locals {
   keys = merge([
     local.normalized_keys,
     local.normalized_roles_keys,
+    local.normalized_clients_keys
   ]...)
 
   # Make roles use normalized key names
@@ -26,6 +37,16 @@ locals {
       roleval,
       {
         key = "${var.name}-${roleval.key}"
+      }
+    ]...)
+  }
+
+  # Make clients use normalized key names
+  clients = { for clientkey, clientval in var.clients :
+    "${var.name}-${clientkey}" => merge([
+      clientval,
+      {
+        key = "${var.name}-${clientval.key}"
       }
     ]...)
   }

@@ -21,3 +21,17 @@ module "oidc_roles" {
   template = each.value.template
   ttl      = each.value.ttl
 }
+
+# Module do deploy OIDC Clients
+module "oidc_clients" {
+  source         = "./modules/client"
+  for_each       = local.clients
+  namespace_path = var.namespace_path
+
+  name             = each.key
+  redirect_uris    = each.value.redirect_uris
+  access_token_ttl = each.value.access_token_ttl
+  id_token_ttl     = each.value.id_token_ttl
+  member_group_ids = each.value.member_group_ids
+  key              = module.oidc_keys[each.value.key].name
+}
